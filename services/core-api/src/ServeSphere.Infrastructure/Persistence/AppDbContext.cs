@@ -11,6 +11,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<Role> Roles => Set<Role>();
+
+    public DbSet<UserRole> UserRoles => Set<UserRole>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<Branch> Branches => Set<Branch>();
+
     public DbSet<MenuCategory> MenuCategories => Set<MenuCategory>();
 
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
@@ -43,8 +51,65 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             ConfigureTenantScopedEntity(entity, "users", "users_tenant_id_id_key");
             entity.Property(x => x.Email).HasColumnName("email").IsRequired();
             entity.Property(x => x.DisplayName).HasColumnName("display_name").IsRequired();
+            entity.Property(x => x.PasswordHash).HasColumnName("password_hash");
             entity.Property(x => x.IsActive).HasColumnName("is_active").HasDefaultValue(true);
             entity.HasAlternateKey(x => new { x.TenantId, x.Email }).HasName("users_tenant_email_key");
+        });
+
+        modelBuilder.Entity<Role>(entity =>
+        {
+            ConfigureTenantScopedEntity(entity, "roles", "roles_tenant_id_id_key");
+            entity.Property(x => x.Name).HasColumnName("name").IsRequired();
+            entity.Property(x => x.Description).HasColumnName("description");
+            entity.HasAlternateKey(x => new { x.TenantId, x.Name }).HasName("roles_tenant_name_key");
+        });
+
+        modelBuilder.Entity<UserRole>(entity =>
+        {
+            ConfigureTenantScopedEntity(entity, "user_roles", "user_roles_tenant_id_id_key");
+            entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.RoleId).HasColumnName("role_id");
+            entity.HasAlternateKey(x => new { x.TenantId, x.UserId, x.RoleId })
+                .HasName("user_roles_tenant_user_role_key");
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.UserId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id })
+                .OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne<Role>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.RoleId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id })
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            ConfigureTenantScopedEntity(entity, "refresh_tokens", "refresh_tokens_tenant_id_id_key");
+            entity.Property(x => x.UserId).HasColumnName("user_id");
+            entity.Property(x => x.TokenHash).HasColumnName("token_hash").IsRequired();
+            entity.Property(x => x.ExpiresAt).HasColumnName("expires_at")
+                .HasColumnType("timestamp with time zone");
+            entity.Property(x => x.RevokedAt).HasColumnName("revoked_at")
+                .HasColumnType("timestamp with time zone");
+            entity.HasIndex(x => x.TokenHash).IsUnique().HasDatabaseName("refresh_tokens_token_hash_key");
+            entity.HasIndex(x => new { x.TenantId, x.UserId })
+                .HasDatabaseName("refresh_tokens_tenant_user_idx");
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(x => new { x.TenantId, x.UserId })
+                .HasPrincipalKey(x => new { x.TenantId, x.Id })
+                .OnDelete(DeleteBehavior.NoAction);
+        });
+
+        modelBuilder.Entity<Branch>(entity =>
+        {
+            ConfigureTenantScopedEntity(entity, "branches", "branches_tenant_id_id_key");
+            entity.Property(x => x.Name).HasColumnName("name").IsRequired();
+            entity.Property(x => x.Address).HasColumnName("address");
+            entity.Property(x => x.Timezone).HasColumnName("timezone").HasDefaultValue("Asia/Dubai");
+            entity.Property(x => x.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            entity.HasAlternateKey(x => new { x.TenantId, x.Name }).HasName("branches_tenant_name_key");
         });
 
         modelBuilder.Entity<MenuCategory>(entity =>

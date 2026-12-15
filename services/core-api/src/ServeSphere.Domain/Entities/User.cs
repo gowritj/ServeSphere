@@ -6,5 +6,7 @@ public sealed class User : TenantScopedEntity
 
     public string DisplayName { get; set; } = string.Empty;
 
+    public string? PasswordHash { get; set; }
+
     public bool IsActive { get; set; } = true;
 }
