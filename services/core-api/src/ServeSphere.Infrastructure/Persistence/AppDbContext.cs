@@ -118,6 +118,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(x => x.BranchId).HasColumnName("branch_id");
             entity.Property(x => x.NameEn).HasColumnName("name_en").IsRequired();
             entity.Property(x => x.NameAr).HasColumnName("name_ar").IsRequired();
+            entity.Property(x => x.DescriptionEn).HasColumnName("description_en");
+            entity.Property(x => x.DescriptionAr).HasColumnName("description_ar");
             entity.Property(x => x.SortOrder).HasColumnName("sort_order").HasDefaultValue(0);
             entity.Property(x => x.IsActive).HasColumnName("is_active").HasDefaultValue(true);
             entity.HasIndex(x => new { x.TenantId, x.BranchId })
@@ -150,8 +152,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(x => x.BranchId).HasColumnName("branch_id");
             entity.Property(x => x.CustomerUserId).HasColumnName("customer_user_id");
             entity.Property(x => x.Status).HasColumnName("status").HasColumnType("public.order_status")
-                .HasDefaultValue(OrderStatus.Pending);
+                .HasDefaultValue(OrderStatus.Pending).IsConcurrencyToken();
             entity.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").IsRequired();
+            entity.Property(x => x.RequestHash).HasColumnName("request_hash");
+            entity.Property(x => x.Notes).HasColumnName("notes");
             entity.Property(x => x.TotalAmount).HasColumnName("total_amount")
                 .HasPrecision(12, 2).HasDefaultValue(0);
             entity.Property(x => x.Currency).HasColumnName("currency").HasColumnType("character(3)")
@@ -176,6 +180,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             ConfigureTenantScopedEntity(entity, "order_items", "order_items_tenant_id_id_key");
             entity.Property(x => x.OrderId).HasColumnName("order_id");
             entity.Property(x => x.MenuItemId).HasColumnName("menu_item_id");
+            entity.Property(x => x.NameEn).HasColumnName("name_en").IsRequired();
+            entity.Property(x => x.NameAr).HasColumnName("name_ar").IsRequired();
             entity.Property(x => x.Quantity).HasColumnName("quantity");
             entity.Property(x => x.UnitPrice).HasColumnName("unit_price").HasPrecision(12, 2);
             entity.Property(x => x.LineTotal).HasColumnName("line_total").HasPrecision(12, 2);

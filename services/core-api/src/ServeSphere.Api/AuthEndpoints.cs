@@ -5,6 +5,24 @@ public static class AuthEndpoints
 {
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapPost("/auth/guest", async (
+            GuestRequest request,
+            IAuthenticationService authenticationService,
+            CancellationToken cancellationToken) =>
+        {
+            if (string.IsNullOrWhiteSpace(request.TenantSlug))
+            {
+                return Results.BadRequest(new { message = "Tenant slug is required." });
+            }
+
+            var token = await authenticationService.CreateGuestAsync(request.TenantSlug, cancellationToken);
+            return token is null
+                ? Results.NotFound()
+                : Results.Ok(new { accessToken = token.Value, accessTokenExpiresAt = token.ExpiresAt });
+        })
+        .AllowAnonymous()
+        .RequireRateLimiting("guest");
+
         endpoints.MapPost("/auth/login", async (
             LoginRequest request,
             IAuthenticationService authenticationService,
@@ -25,6 +43,7 @@ public static class AuthEndpoints
                 ? Results.Json(new { message = "Invalid tenant, email, or password." }, statusCode: StatusCodes.Status401Unauthorized)
                 : Results.Ok(session);
         })
+        .Produces<AuthTokenResponse>()
         .AllowAnonymous();
 
         endpoints.MapPost("/auth/refresh", async (
@@ -91,6 +110,8 @@ public static class AuthEndpoints
 
         return endpoints;
     }
+
+    public sealed record GuestRequest(string TenantSlug);
 
     public sealed record LoginRequest(string TenantSlug, string Email, string Password);
 

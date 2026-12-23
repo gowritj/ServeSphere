@@ -12,6 +12,10 @@ public sealed class Order : TenantScopedEntity
 
     public string IdempotencyKey { get; set; } = string.Empty;
 
+    public string? RequestHash { get; set; }
+
+    public string? Notes { get; set; }
+
     public decimal TotalAmount { get; set; }
 
     public string Currency { get; set; } = "AED";

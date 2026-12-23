@@ -18,9 +18,23 @@ public static class MenuEndpoints
             .RequireAuthorization()
             .WithTags("Menu");
 
+        menu.MapGet("/branches", async (AppDbContext db, ITenantProvider tenant, CancellationToken ct) =>
+        {
+            if (tenant.TenantId is not Guid id)
+            {
+                return Results.Forbid();
+            }
+            return Results.Ok(await db.Branches.AsNoTracking()
+                .Where(branch => branch.TenantId == id)
+                .OrderBy(branch => branch.Name)
+                .Select(branch => new MenuBranchResponse(branch.Id, branch.Name))
+                .ToArrayAsync(ct));
+        }).RequireAuthorization("MenuAdmin").Produces<MenuBranchResponse[]>();
+
         var categories = menu.MapGroup("/categories");
         categories.MapGet("", async (
             AppDbContext dbContext,
+            TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken) =>
         {
@@ -29,21 +43,26 @@ public static class MenuEndpoints
                 return Results.Forbid();
             }
 
-            var result = await dbContext.MenuCategories
-                .AsNoTracking()
-                .Where(category => category.TenantId == tenantId)
-                .OrderBy(category => category.SortOrder)
-                .ThenBy(category => category.NameEn)
-                .ThenBy(category => category.Id)
-                .Select(category => ToResponse(category))
-                .ToArrayAsync(cancellationToken);
+            var result = await menuCache.GetOrCreateAsync(
+                tenantId,
+                "categories",
+                async token => await dbContext.MenuCategories
+                    .AsNoTracking()
+                    .Where(category => category.TenantId == tenantId)
+                    .OrderBy(category => category.SortOrder)
+                    .ThenBy(category => category.NameEn)
+                    .ThenBy(category => category.Id)
+                    .Select(category => ToResponse(category))
+                    .ToArrayAsync(token),
+                cancellationToken);
 
             return Results.Ok(result);
-        });
+        }).Produces<MenuCategoryResponse[]>();
 
         categories.MapPost("", async (
             MenuCategoryWriteRequest request,
             AppDbContext dbContext,
+            TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken) =>
         {
@@ -77,11 +96,14 @@ public static class MenuEndpoints
                 BranchId = request.BranchId!.Value,
                 NameEn = request.NameEn,
                 NameAr = request.NameAr,
+                DescriptionEn = request.DescriptionEn,
+                DescriptionAr = request.DescriptionAr,
                 SortOrder = request.SortOrder,
                 IsActive = request.IsActive
             };
             dbContext.MenuCategories.Add(category);
             await dbContext.SaveChangesAsync(cancellationToken);
+            await menuCache.InvalidateTenantAsync(tenantId, CancellationToken.None);
 
             return Results.Created($"/menu/categories/{category.Id}", ToResponse(category));
         })
@@ -91,6 +113,7 @@ public static class MenuEndpoints
             Guid id,
             MenuCategoryWriteRequest request,
             AppDbContext dbContext,
+            TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken) =>
         {
@@ -129,9 +152,12 @@ public static class MenuEndpoints
             category.BranchId = request.BranchId!.Value;
             category.NameEn = request.NameEn;
             category.NameAr = request.NameAr;
+            category.DescriptionEn = request.DescriptionEn;
+            category.DescriptionAr = request.DescriptionAr;
             category.SortOrder = request.SortOrder;
             category.IsActive = request.IsActive;
             await dbContext.SaveChangesAsync(cancellationToken);
+            await menuCache.InvalidateTenantAsync(tenantId, CancellationToken.None);
 
             return Results.Ok(ToResponse(category));
         })
@@ -140,6 +166,7 @@ public static class MenuEndpoints
         categories.MapDelete("/{id:guid}", async (
             Guid id,
             AppDbContext dbContext,
+            TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken) =>
         {
@@ -169,6 +196,7 @@ public static class MenuEndpoints
 
             dbContext.MenuCategories.Remove(category);
             await dbContext.SaveChangesAsync(cancellationToken);
+            await menuCache.InvalidateTenantAsync(tenantId, CancellationToken.None);
             return Results.NoContent();
         })
         .RequireAuthorization("MenuAdmin");
@@ -176,6 +204,7 @@ public static class MenuEndpoints
         var items = menu.MapGroup("/items");
         items.MapGet("", async (
             AppDbContext dbContext,
+            TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken,
             Guid? categoryId,
@@ -213,25 +242,36 @@ public static class MenuEndpoints
                 return Results.ValidationProblem(ToProblemErrors(errors));
             }
 
-            var query = dbContext.MenuItems
-                .AsNoTracking()
-                .Where(item => item.TenantId == tenantId);
-            if (categoryId.HasValue)
-            {
-                query = query.Where(item => item.CategoryId == categoryId.Value);
-            }
+            var categoryKey = categoryId?.ToString("N") ?? "all";
+            var result = await menuCache.GetOrCreateAsync(
+                tenantId,
+                $"items:{categoryKey}:{pageNumber}:{requestedPageSize}",
+                async token =>
+                {
+                    var query = dbContext.MenuItems
+                        .AsNoTracking()
+                        .Where(item => item.TenantId == tenantId);
+                    if (categoryId.HasValue)
+                    {
+                        query = query.Where(item => item.CategoryId == categoryId.Value);
+                    }
 
-            var totalCount = await query.CountAsync(cancellationToken);
-            var result = await query
-                .OrderBy(item => item.NameEn)
-                .ThenBy(item => item.Id)
-                .Skip((int)((long)(pageNumber - 1) * requestedPageSize))
-                .Take(requestedPageSize)
-                .Select(item => ToResponse(item))
-                .ToArrayAsync(cancellationToken);
+                    var totalCount = await query.CountAsync(token);
+                    var pageItems = await query
+                        .OrderBy(item => item.NameEn)
+                        .ThenBy(item => item.Id)
+                        .Skip((int)((long)(pageNumber - 1) * requestedPageSize))
+                        .Take(requestedPageSize)
+                        .Select(item => ToResponse(item))
+                        .ToArrayAsync(token);
 
-            return Results.Ok(new PagedResult<MenuItemResponse>(result, pageNumber, requestedPageSize, totalCount));
+                    return new PagedResult<MenuItemResponse>(pageItems, pageNumber, requestedPageSize, totalCount);
+                },
+                cancellationToken);
+
+            return Results.Ok(result);
         })
+        .Produces<PagedResult<MenuItemResponse>>()
         .WithSummary("List menu items with optional category filtering and paging.");
 
         items.MapGet("/{id:guid}", async (
@@ -256,6 +296,7 @@ public static class MenuEndpoints
         items.MapPost("", async (
             MenuItemWriteRequest request,
             AppDbContext dbContext,
+            TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken) =>
         {
@@ -294,6 +335,7 @@ public static class MenuEndpoints
             };
             dbContext.MenuItems.Add(item);
             await dbContext.SaveChangesAsync(cancellationToken);
+            await menuCache.InvalidateTenantAsync(tenantId, CancellationToken.None);
 
             return Results.Created($"/menu/items/{item.Id}", ToResponse(item));
         })
@@ -303,6 +345,7 @@ public static class MenuEndpoints
             Guid id,
             MenuItemWriteRequest request,
             AppDbContext dbContext,
+            TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken) =>
         {
@@ -344,6 +387,7 @@ public static class MenuEndpoints
             item.Currency = "AED";
             item.IsAvailable = request.IsAvailable;
             await dbContext.SaveChangesAsync(cancellationToken);
+            await menuCache.InvalidateTenantAsync(tenantId, CancellationToken.None);
 
             return Results.Ok(ToResponse(item));
         })
@@ -352,6 +396,7 @@ public static class MenuEndpoints
         items.MapDelete("/{id:guid}", async (
             Guid id,
             AppDbContext dbContext,
+            TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken) =>
         {
@@ -381,6 +426,7 @@ public static class MenuEndpoints
 
             dbContext.MenuItems.Remove(item);
             await dbContext.SaveChangesAsync(cancellationToken);
+            await menuCache.InvalidateTenantAsync(tenantId, CancellationToken.None);
             return Results.NoContent();
         })
         .RequireAuthorization("MenuAdmin");
@@ -445,7 +491,8 @@ public static class MenuEndpoints
         };
 
     private static MenuCategoryResponse ToResponse(MenuCategory category) =>
-        new(category.Id, category.BranchId, category.NameEn, category.NameAr, category.SortOrder, category.IsActive);
+        new(category.Id, category.BranchId, category.NameEn, category.NameAr,
+            category.DescriptionEn, category.DescriptionAr, category.SortOrder, category.IsActive);
 
     private static MenuItemResponse ToResponse(MenuItem item) =>
         new(
@@ -472,6 +519,12 @@ public sealed class MenuCategoryWriteRequest
     [Required]
     [StringLength(120)]
     public string NameAr { get; init; } = string.Empty;
+
+    [StringLength(2000)]
+    public string? DescriptionEn { get; init; }
+
+    [StringLength(2000)]
+    public string? DescriptionAr { get; init; }
 
     [Range(0, int.MaxValue)]
     public int SortOrder { get; init; }
@@ -505,11 +558,15 @@ public sealed class MenuItemWriteRequest
     public bool IsAvailable { get; init; } = true;
 }
 
+public sealed record MenuBranchResponse(Guid Id, string Name);
+
 public sealed record MenuCategoryResponse(
     Guid Id,
     Guid BranchId,
     string NameEn,
     string NameAr,
+    string? DescriptionEn,
+    string? DescriptionAr,
     int SortOrder,
     bool IsActive);
 

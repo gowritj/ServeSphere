@@ -26,6 +26,10 @@ public sealed class AppDbContextModelTests
 
         Assert.Equal("public.order_status", model.FindEntityType(typeof(Order))!
             .FindProperty(nameof(Order.Status))!.GetColumnType());
+        Assert.Equal("request_hash", model.FindEntityType(typeof(Order))!
+            .FindProperty(nameof(Order.RequestHash))!.GetColumnName());
+        Assert.Equal("name_en", model.FindEntityType(typeof(OrderItem))!
+            .FindProperty(nameof(OrderItem.NameEn))!.GetColumnName());
         Assert.Equal(12, model.FindEntityType(typeof(Payment))!
             .FindProperty(nameof(Payment.Amount))!.GetPrecision());
         Assert.Equal(2, model.FindEntityType(typeof(Payment))!

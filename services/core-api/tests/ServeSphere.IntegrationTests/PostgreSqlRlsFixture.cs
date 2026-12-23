@@ -18,7 +18,7 @@ public sealed class PostgreSqlRlsFixture : IAsyncLifetime
         {
             Username = "app_user",
             Password = ApplicationPassword,
-            MaxPoolSize = 1
+            MaxPoolSize = 20
         }.ConnectionString;
 
     public async Task InitializeAsync()
@@ -34,6 +34,10 @@ public sealed class PostgreSqlRlsFixture : IAsyncLifetime
             "GRANT USAGE ON TYPE public.order_status TO app_user;");
         var authMigrationPath = Path.Combine(AppContext.BaseDirectory, "db", "002_auth.sql");
         await ExecuteAsSuperuserAsync(await File.ReadAllTextAsync(authMigrationPath));
+        var ordersMigrationPath = Path.Combine(AppContext.BaseDirectory, "db", "003_orders.sql");
+        await ExecuteAsSuperuserAsync(await File.ReadAllTextAsync(ordersMigrationPath));
+        var descriptions = Path.Combine(AppContext.BaseDirectory, "db", "004_category_descriptions.sql");
+        await ExecuteAsSuperuserAsync(await File.ReadAllTextAsync(descriptions));
         await ExecuteAsSuperuserAsync(
             """
             INSERT INTO public.tenants (tenant_id, name, slug)

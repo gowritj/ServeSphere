@@ -1,3 +1,4 @@
+using StackExchange.Redis;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -10,20 +11,29 @@ using ServeSphere.Domain.Entities;
 
 namespace ServeSphere.IntegrationTests;
 
-public sealed class MenuEndpointsTests : IClassFixture<PostgreSqlRlsFixture>, IDisposable
+public sealed class MenuEndpointsTests :
+    IClassFixture<PostgreSqlRlsFixture>,
+    IClassFixture<RedisCacheFixture>,
+    IDisposable
 {
     private const string SigningKey = "integration-test-jwt-signing-key-with-32-bytes";
     private static readonly Guid TenantA = Guid.Parse("11111111-1111-1111-1111-111111111111");
+    private static readonly Guid TenantB = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private static readonly Guid TenantAItemId = Guid.Parse("11111111-1111-1111-1111-111111111105");
     private static readonly Guid TenantBItemId = Guid.Parse("22222222-2222-2222-2222-222222222205");
     private static readonly Guid TenantACategoryId = Guid.Parse("11111111-1111-1111-1111-111111111104");
+    private static readonly Guid TenantBCategoryId = Guid.Parse("22222222-2222-2222-2222-222222222204");
     private static readonly Guid TenantABranchId = Guid.Parse("11111111-1111-1111-1111-111111111103");
     private static readonly Guid StaffUserId = Guid.Parse("11111111-1111-1111-1111-111111111210");
     private static readonly Guid OwnerUserId = Guid.Parse("11111111-1111-1111-1111-111111111101");
+    private static readonly Guid TenantBOwnerUserId = Guid.Parse("22222222-2222-2222-2222-222222222201");
 
+    private readonly RedisCacheFixture _redis;
     private readonly WebApplicationFactory<Program> _factory;
 
-    public MenuEndpointsTests(PostgreSqlRlsFixture fixture)
+    public MenuEndpointsTests(PostgreSqlRlsFixture fixture, RedisCacheFixture redisFixture)
     {
+        _redis = redisFixture;
         _factory = new WebApplicationFactory<Program>()
             .WithWebHostBuilder(builder =>
             {
@@ -33,7 +43,10 @@ public sealed class MenuEndpointsTests : IClassFixture<PostgreSqlRlsFixture>, ID
                     configuration.AddInMemoryCollection(new Dictionary<string, string?>
                     {
                         ["ConnectionStrings:Default"] = fixture.ApplicationConnectionString,
-                        ["Jwt:Key"] = SigningKey
+                        ["Jwt:Key"] = SigningKey,
+                        ["Redis:Host"] = redisFixture.Host,
+                        ["Redis:Port"] = redisFixture.Port.ToString(),
+                        ["Redis:Password"] = null
                     });
                 });
             });
@@ -117,6 +130,7 @@ public sealed class MenuEndpointsTests : IClassFixture<PostgreSqlRlsFixture>, ID
         {
             branchId = TenantABranchId,
             nameEn = "Desserts",
+            descriptionAr = "حلويات طازجة",
             nameAr = "حلويات",
             sortOrder = 20,
             isActive = true
@@ -127,6 +141,11 @@ public sealed class MenuEndpointsTests : IClassFixture<PostgreSqlRlsFixture>, ID
         Assert.NotNull(created.Headers.Location);
         var categoryResponse = await created.Content.ReadFromJsonAsync<JsonElement>();
         var categoryId = categoryResponse.GetProperty("id").GetGuid();
+        var categories = await client.GetFromJsonAsync<JsonElement>("/menu/categories");
+        var saved = categories.EnumerateArray().Single(c => c.GetProperty("id").GetGuid() == categoryId);
+        Assert.Equal("حلويات طازجة", saved.GetProperty("descriptionAr").GetString());
+        var branches = await client.GetFromJsonAsync<JsonElement>("/menu/branches");
+        Assert.Equal(TenantABranchId, Assert.Single(branches.EnumerateArray()).GetProperty("id").GetGuid());
 
         var updated = await client.PutAsJsonAsync($"/menu/categories/{categoryId}", new
         {
@@ -140,6 +159,107 @@ public sealed class MenuEndpointsTests : IClassFixture<PostgreSqlRlsFixture>, ID
 
         var deleted = await client.DeleteAsync($"/menu/categories/{categoryId}");
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+    }
+
+    [Fact]
+    public async Task CachedMenuIsTenantScopedAndMenuWritesAreVisibleImmediately()
+    {
+        using var tenantAClient = CreateAuthenticatedClient(OwnerUserId, TenantA, "Owner");
+        using var tenantBClient = CreateAuthenticatedClient(TenantBOwnerUserId, TenantB, "Owner");
+
+        var tenantAItems = await tenantAClient.GetFromJsonAsync<JsonElement>("/menu/items?page=1&pageSize=10");
+        var tenantAItemsCached = await tenantAClient.GetFromJsonAsync<JsonElement>("/menu/items?page=1&pageSize=10");
+        var tenantBItems = await tenantBClient.GetFromJsonAsync<JsonElement>("/menu/items?page=1&pageSize=10");
+        Assert.Equal("Item A", tenantAItems.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == TenantAItemId)
+            .GetProperty("nameEn").GetString());
+        Assert.Equal("Item A", tenantAItemsCached.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == TenantAItemId)
+            .GetProperty("nameEn").GetString());
+        Assert.Equal("Item B", tenantBItems.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == TenantBItemId)
+            .GetProperty("nameEn").GetString());
+
+        var tenantACategories = await tenantAClient.GetFromJsonAsync<JsonElement>("/menu/categories");
+        var tenantBCategories = await tenantBClient.GetFromJsonAsync<JsonElement>("/menu/categories");
+        Assert.Equal("Category A", tenantACategories.EnumerateArray()
+            .Single(category => category.GetProperty("id").GetGuid() == TenantACategoryId)
+            .GetProperty("nameEn").GetString());
+        Assert.Equal("Category B", tenantBCategories.EnumerateArray()
+            .Single(category => category.GetProperty("id").GetGuid() == TenantBCategoryId)
+            .GetProperty("nameEn").GetString());
+
+        // Observe the actual container so a database-only fallback cannot pass this test.
+        using var connection = await ConnectionMultiplexer.ConnectAsync(
+            new ConfigurationOptions { EndPoints = { { _redis.Host, _redis.Port } } });
+        var redis = connection.GetDatabase();
+        async Task<string> Version(Guid tenant) =>
+            (string?)await redis.HashGetAsync($"t:{tenant:D}:menu:version", "data") ?? "0";
+
+        var versionA = await Version(TenantA);
+        var versionB = await Version(TenantB);
+        foreach (var (tenant, version) in new[] { (TenantA, versionA), (TenantB, versionB) })
+        {
+            foreach (var resource in new[] { "categories", "items:all:1:10" })
+            {
+                var key = $"t:{tenant:D}:menu:{resource}:v:{version}";
+                Assert.True(await redis.HashExistsAsync(key, "data"), key);
+                Assert.InRange(await redis.KeyTimeToLiveAsync(key) ?? TimeSpan.Zero,
+                    TimeSpan.FromMilliseconds(1), TimeSpan.FromSeconds(30));
+            }
+        }
+        Assert.DoesNotContain(tenantBItems.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("id").GetGuid() == TenantAItemId);
+        Assert.DoesNotContain(tenantBCategories.EnumerateArray(),
+            category => category.GetProperty("id").GetGuid() == TenantACategoryId);
+
+        var updated = await tenantAClient.PutAsJsonAsync(
+            $"/menu/items/{TenantAItemId}",
+            new
+            {
+                categoryId = TenantACategoryId,
+                nameEn = "Updated after cache",
+                nameAr = "تحديث",
+                descriptionEn = "Updated description",
+                descriptionAr = "وصف محدث",
+                price = 14.25m,
+                isAvailable = true
+            });
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+
+        Assert.NotEqual(versionA, await Version(TenantA));
+        Assert.Equal(versionB, await Version(TenantB));
+        var refreshedTenantAItems = await tenantAClient.GetFromJsonAsync<JsonElement>("/menu/items?page=1&pageSize=10");
+        var refreshedTenantBItems = await tenantBClient.GetFromJsonAsync<JsonElement>("/menu/items?page=1&pageSize=10");
+        Assert.Equal("Updated after cache", refreshedTenantAItems.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == TenantAItemId)
+            .GetProperty("nameEn").GetString());
+        Assert.Equal("Item B", refreshedTenantBItems.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == TenantBItemId)
+            .GetProperty("nameEn").GetString());
+    }
+
+    [Fact]
+    public async Task MenuReadsAndWritesWorkWhenRedisIsUnreachable()
+    {
+        using var offline = _factory.WithWebHostBuilder(builder =>
+            builder.ConfigureAppConfiguration((_, config) =>
+                config.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Redis:Host"] = "127.0.0.1",
+                    ["Redis:Port"] = "1"
+                })));
+        using var client = offline.CreateClient();
+        using var owner = CreateAuthenticatedClient(OwnerUserId, TenantA, "Owner");
+        client.DefaultRequestHeaders.Authorization = owner.DefaultRequestHeaders.Authorization;
+        var categories = await client.GetFromJsonAsync<JsonElement>("/menu/categories");
+        Assert.Contains(categories.EnumerateArray(), c => c.GetProperty("id").GetGuid() == TenantACategoryId);
+        using var response = await client.PostAsJsonAsync("/menu/items", ValidItemRequest());
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var items = await client.GetFromJsonAsync<JsonElement>("/menu/items");
+        Assert.Contains(items.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("id").GetGuid() == created.GetProperty("id").GetGuid());
     }
 
     public void Dispose() => _factory.Dispose();

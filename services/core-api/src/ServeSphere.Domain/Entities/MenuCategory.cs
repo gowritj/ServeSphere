@@ -8,6 +8,10 @@ public sealed class MenuCategory : TenantScopedEntity
 
     public string NameAr { get; set; } = string.Empty;
 
+    public string? DescriptionEn { get; set; }
+
+    public string? DescriptionAr { get; set; }
+
     public int SortOrder { get; set; }
 
     public bool IsActive { get; set; } = true;

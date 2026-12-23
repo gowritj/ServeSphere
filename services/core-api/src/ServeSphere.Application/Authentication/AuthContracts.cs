@@ -38,6 +38,8 @@ public interface IAuthTokenService
 
 public interface IAuthenticationService
 {
+    Task<IssuedAccessToken?> CreateGuestAsync(string tenantSlug, CancellationToken cancellationToken);
+
     Task<AuthTokenResponse?> LoginAsync(LoginCommand command, CancellationToken cancellationToken);
 
     Task<AuthTokenResponse?> RefreshAsync(string refreshToken, CancellationToken cancellationToken);

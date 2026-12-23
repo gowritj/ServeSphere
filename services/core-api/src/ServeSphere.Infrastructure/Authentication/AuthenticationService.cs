@@ -12,6 +12,28 @@ public sealed class AuthenticationService(
     IPasswordService passwordService,
     IAuthTokenService tokenService) : IAuthenticationService
 {
+    public async Task<IssuedAccessToken?> CreateGuestAsync(string tenantSlug, CancellationToken cancellationToken)
+    {
+        if (await ResolveTenantAsync(tenantSlug, cancellationToken) is not Guid tenantId)
+        {
+            return null;
+        }
+
+        // Orders reference a real tenant user. Guests have no password or refresh token.
+        tenantSelection.SetTenantId(tenantId);
+        var id = Guid.NewGuid();
+        var guest = new User
+        {
+            Id = id,
+            TenantId = tenantId,
+            Email = $"guest-{id:N}@guest.invalid",
+            DisplayName = "Guest"
+        };
+        dbContext.Users.Add(guest);
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return tokenService.CreateAccessToken(guest, ["Customer"]);
+    }
+
     public async Task<AuthTokenResponse?> LoginAsync(
         LoginCommand command,
         CancellationToken cancellationToken)
