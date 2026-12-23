@@ -19,3 +19,12 @@ ServeSphere is a multi-tenant restaurant ordering platform for UAE restaurants.
 6. **Money and localization.** Use `decimal` for money and PostgreSQL `numeric(12,2)`. The currency is AED. Use `_en` and `_ar` fields for menu text and ensure Arabic round-trips correctly.
 7. **Verification.** After every change, run `dotnet build` and `dotnet test` from `services/core-api`. Report the exact summary line for each. Integration tests use Testcontainers and require Docker. If Docker is unavailable, say so and never claim the integration tests passed.
 8. **Working tree.** Do not commit or push. Leave changes in the working tree. Keep changes small and explain each file you changed.
+
+## Flutter customer app (apps/mobile)
+
+- Use Riverpod for state management, `dio` for HTTP, `go_router` for navigation, and `freezed` with `json_serializable` for models. Store tokens in `flutter_secure_storage`. Never store tokens in `SharedPreferences`.
+- Keep all user-visible strings in `app_en.arb` and `app_ar.arb`. Never hardcode user-visible strings. Use `EdgeInsetsDirectional`, `AlignmentDirectional`, and `start`/`end` instead of `left`/`right` for RTL support. For menu names, use the current locale’s `_en` or `_ar` field and fall back to the other field if it is empty.
+- Display money in AED using locale-aware `intl` number formatting. Calculate totals using integer fils or `Decimal`. Never use `double` arithmetic for totals. The server’s total is the source of truth.
+- Give every interactive widget a semantic label. Layouts must remain usable at 200% text scale.
+- Generate the `Idempotency-Key` for `POST /orders` once per checkout attempt. Persist it and reuse it on every retry. Replace it only after success or a cart change.
+- After every change, run `flutter analyze` and `flutter test` from `apps/mobile` and report the exact results. Do not commit or push.
