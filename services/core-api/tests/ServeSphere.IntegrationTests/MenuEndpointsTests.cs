@@ -262,6 +262,49 @@ public sealed class MenuEndpointsTests :
             item => item.GetProperty("id").GetGuid() == created.GetProperty("id").GetGuid());
     }
 
+    [Fact]
+    public async Task BrowseOnlyOwnBranchesAndFilteredMenus()
+    {
+        // Use the same application host for all four principals.
+        foreach (var role in new[] { "Customer", "Staff", "Manager", "Owner" })
+        {
+            await AssertBranchIsolationAsync(role);
+        }
+    }
+
+    private async Task AssertBranchIsolationAsync(string role)
+    {
+        using var client = CreateAuthenticatedClient(OwnerUserId, TenantA, role);
+        var branches = await client.GetFromJsonAsync<JsonElement>("/branches");
+        Assert.Equal(TenantABranchId, Assert.Single(branches.EnumerateArray()).GetProperty("id").GetGuid());
+        var local = await client.GetFromJsonAsync<JsonElement>($"/menu/categories?branchId={TenantABranchId}");
+        Assert.Contains(local.EnumerateArray(), c => c.GetProperty("id").GetGuid() == TenantACategoryId);
+        var items = await client.GetFromJsonAsync<JsonElement>($"/menu/items?branchId={TenantABranchId}");
+        Assert.Contains(items.GetProperty("items").EnumerateArray(), i => i.GetProperty("id").GetGuid() == TenantAItemId);
+
+        const string foreign = "22222222-2222-2222-2222-222222222203";
+        using var other = CreateAuthenticatedClient(TenantBOwnerUserId, TenantB, role);
+        var warm = await other.GetFromJsonAsync<JsonElement>($"/menu/items?branchId={foreign}");
+        Assert.Contains(warm.GetProperty("items").EnumerateArray(), i => i.GetProperty("id").GetGuid() == TenantBItemId);
+        var categories = await client.GetFromJsonAsync<JsonElement>($"/menu/categories?branchId={foreign}");
+        Assert.Empty(categories.EnumerateArray());
+        var page = await client.GetFromJsonAsync<JsonElement>($"/menu/items?branchId={foreign}");
+        Assert.Equal(0, page.GetProperty("totalCount").GetInt32());
+        Assert.Empty(page.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task CustomerCannotWriteMenu()
+    {
+        using var client = CreateAuthenticatedClient(OwnerUserId, TenantA, "Customer");
+        foreach (var (path, id) in new[] { ("/menu/items", TenantAItemId), ("/menu/categories", TenantACategoryId) })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync(path, new {})).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync($"{path}/{id}", new {})).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.DeleteAsync($"{path}/{id}")).StatusCode);
+        }
+    }
+
     public void Dispose() => _factory.Dispose();
 
     private HttpClient CreateAuthenticatedClient(Guid userId, Guid tenantId, string role)

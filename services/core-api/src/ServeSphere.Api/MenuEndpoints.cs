@@ -14,6 +14,20 @@ public static class MenuEndpoints
 
     public static IEndpointRouteBuilder MapMenuEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/branches", async (AppDbContext db, ITenantProvider tenant, CancellationToken ct) =>
+        {
+            if (tenant.TenantId is not Guid id)
+            {
+                return Results.Forbid();
+            }
+            return Results.Ok(await db.Branches.AsNoTracking()
+                .Where(branch => branch.TenantId == id && branch.IsActive)
+                .OrderBy(branch => branch.Name)
+                .Select(branch => new MenuBranchResponse(branch.Id, branch.Name))
+                .ToArrayAsync(ct));
+        }).RequireAuthorization(policy => policy.RequireRole("Customer", "Staff", "Manager", "Owner"))
+          .Produces<MenuBranchResponse[]>();
+
         var menu = endpoints.MapGroup("/menu")
             .RequireAuthorization()
             .WithTags("Menu");
@@ -33,6 +47,7 @@ public static class MenuEndpoints
 
         var categories = menu.MapGroup("/categories");
         categories.MapGet("", async (
+            Guid? branchId,
             AppDbContext dbContext,
             TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
@@ -45,10 +60,11 @@ public static class MenuEndpoints
 
             var result = await menuCache.GetOrCreateAsync(
                 tenantId,
-                "categories",
+                branchId.HasValue ? $"categories:branch:{branchId:N}" : "categories",
                 async token => await dbContext.MenuCategories
                     .AsNoTracking()
-                    .Where(category => category.TenantId == tenantId)
+                    .Where(category => category.TenantId == tenantId
+                        && (!branchId.HasValue || category.BranchId == branchId))
                     .OrderBy(category => category.SortOrder)
                     .ThenBy(category => category.NameEn)
                     .ThenBy(category => category.Id)
@@ -207,6 +223,7 @@ public static class MenuEndpoints
             TenantMenuCache menuCache,
             ITenantProvider tenantProvider,
             CancellationToken cancellationToken,
+            Guid? branchId,
             Guid? categoryId,
             int? page,
             int? pageSize) =>
@@ -242,15 +259,22 @@ public static class MenuEndpoints
                 return Results.ValidationProblem(ToProblemErrors(errors));
             }
 
+            var branchKey = branchId.HasValue ? $":branch:{branchId:N}" : "";
             var categoryKey = categoryId?.ToString("N") ?? "all";
             var result = await menuCache.GetOrCreateAsync(
                 tenantId,
-                $"items:{categoryKey}:{pageNumber}:{requestedPageSize}",
+                $"items:{categoryKey}:{pageNumber}:{requestedPageSize}{branchKey}",
                 async token =>
                 {
                     var query = dbContext.MenuItems
                         .AsNoTracking()
                         .Where(item => item.TenantId == tenantId);
+                    if (branchId.HasValue)
+                    {
+                        query = query.Where(item => dbContext.MenuCategories.Any(category =>
+                            category.TenantId == tenantId && category.Id == item.CategoryId
+                            && category.BranchId == branchId));
+                    }
                     if (categoryId.HasValue)
                     {
                         query = query.Where(item => item.CategoryId == categoryId.Value);
