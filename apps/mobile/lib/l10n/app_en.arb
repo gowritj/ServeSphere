@@ -1,0 +1,41 @@
+{
+  "@@locale": "en",
+  "app": "ServeSphere",
+  "language": "العربية",
+  "welcome": "Find your restaurant",
+  "slug": "Restaurant slug",
+  "browse": "Browse branches",
+  "branches": "Choose a branch",
+  "menu": "Menu",
+  "retry": "Try again",
+  "error": "Could not load the restaurant. Check the code and your connection.",
+  "empty": "Nothing available yet.",
+  "more": "Show more",
+  "required": "Enter a restaurant slug.",
+  "back": "Back",
+  "openLink": "Open a restaurant link to browse its menu.",
+  "available": "Available",
+  "unavailable": "Unavailable",
+  "offline": "Offline · Showing saved data. Ordering is disabled.",
+  "quantity": "Quantity",
+  "increase": "Increase quantity",
+  "decrease": "Decrease quantity",
+  "notes": "Notes",
+  "add": "Add to cart",
+  "added": "Added to cart",
+  "cart": "Cart ({count})",
+  "cartTitle": "Your cart",
+  "loading": "Loading menu",
+  "refresh": "Refresh menu",
+  "close": "Close",
+  "remove": "Remove item",
+  "pick": "Select a branch",
+  "allItems": "All items",
+  "@cart": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}
