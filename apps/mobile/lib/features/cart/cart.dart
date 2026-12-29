@@ -14,7 +14,13 @@ import '../menu/models.dart';
 import '../menu/repository.dart';
 
 typedef CartLine = ({MenuItem item, int quantity, String notes});
-typedef Receipt = ({String id, num total, String status});
+String historyKey(String tenant) => '$apiBaseUrl:t:$tenant:orders';
+typedef Receipt = ({
+  String id,
+  num total,
+  String status,
+  List<Map<String, dynamic>> items,
+});
 
 int fils(num price) =>
     (Decimal.parse(price.toString()) * Decimal.fromInt(100)).toBigInt().toInt();
@@ -30,6 +36,7 @@ Receipt receipt(Map<String, dynamic> json) => (
   id: json['id'] as String,
   total: json['totalAmount'] as num,
   status: json['status'] as String,
+  items: (json['items'] as List? ?? []).cast<Map<String, dynamic>>(),
 );
 
 class Cart extends Notifier<List<CartLine>> {
@@ -140,6 +147,13 @@ class Cart extends Notifier<List<CartLine>> {
         throw const FormatException();
       }
       final result = receipt(response.data!);
+      final history = historyKey(selection.tenant);
+      if (!await prefs.setStringList(
+        history,
+        {result.id, ...?prefs.getStringList(history)}.toList(),
+      )) {
+        throw StateError('History storage failed');
+      }
       await _write([], null);
       _key = null;
       state = const [];

@@ -1,4 +1,5 @@
 import '../orders/checkout.dart';
+import '../orders/tracking.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,6 +59,15 @@ class MenuPage extends ConsumerWidget {
                   Text(
                     s.menu,
                     style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => OrderHistory(selection),
+                      ),
+                    ),
+                    child: Text(s.history),
                   ),
                   TextButton.icon(
                     onPressed: () => showModalBottomSheet<void>(
@@ -137,7 +147,11 @@ class _MenuTabsState extends State<MenuTabs> {
             tabAlignment: TabAlignment.start,
             onTap: (i) => setState(() => selected = categories[i].id),
             tabs: [
-              for (final c in categories) Tab(text: c.label(s.localeName)),
+              for (final c in categories)
+                Tab(
+                  height: MediaQuery.textScalerOf(context).scale(24) + 24,
+                  text: c.label(s.localeName),
+                ),
             ],
           ),
         ),
@@ -190,6 +204,15 @@ class _MenuTabsState extends State<MenuTabs> {
                             ),
                             child: Text(
                               item.isAvailable ? s.available : s.unavailable,
+                              style: TextStyle(
+                                color: item.isAvailable
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onErrorContainer,
+                              ),
                             ),
                           ),
                         ),

@@ -204,4 +204,22 @@ class StringsEn extends Strings {
   @override
   String get pendingAttempt =>
       'This cart has a previous attempt. Editing it starts a new order.';
+
+  @override
+  String get history => 'Order history';
+
+  @override
+  String get cancelOrder => 'Cancel order';
+
+  @override
+  String get reconnecting => 'Reconnecting… Checking every 10 seconds.';
+
+  @override
+  String get noHistory => 'No orders on this device yet.';
+
+  @override
+  String get currentStep => 'Current step';
+
+  @override
+  String get trackingTitle => 'Order tracking';
 }

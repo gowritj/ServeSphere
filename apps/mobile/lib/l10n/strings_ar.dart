@@ -202,4 +202,22 @@ class StringsAr extends Strings {
   @override
   String get pendingAttempt =>
       'سبق إرسال هذه السلة. تعديلها يبدأ طلبًا جديدًا.';
+
+  @override
+  String get history => 'سجل الطلبات';
+
+  @override
+  String get cancelOrder => 'إلغاء الطلب';
+
+  @override
+  String get reconnecting => 'جارٍ إعادة الاتصال… نتحقق كل ١٠ ثوانٍ.';
+
+  @override
+  String get noHistory => 'لا توجد طلبات على هذا الجهاز بعد.';
+
+  @override
+  String get currentStep => 'المرحلة الحالية';
+
+  @override
+  String get trackingTitle => 'تتبع الطلب';
 }

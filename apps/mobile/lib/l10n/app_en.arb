@@ -109,5 +109,11 @@
         "type": "String"
       }
     }
-  }
+  },
+  "history": "Order history",
+  "cancelOrder": "Cancel order",
+  "reconnecting": "Reconnecting… Checking every 10 seconds.",
+  "noHistory": "No orders on this device yet.",
+  "currentStep": "Current step",
+  "trackingTitle": "Order tracking"
 }

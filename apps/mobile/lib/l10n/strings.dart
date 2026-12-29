@@ -447,6 +447,42 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'This cart has a previous attempt. Editing it starts a new order.'**
   String get pendingAttempt;
+
+  /// No description provided for @history.
+  ///
+  /// In en, this message translates to:
+  /// **'Order history'**
+  String get history;
+
+  /// No description provided for @cancelOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel order'**
+  String get cancelOrder;
+
+  /// No description provided for @reconnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting… Checking every 10 seconds.'**
+  String get reconnecting;
+
+  /// No description provided for @noHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'No orders on this device yet.'**
+  String get noHistory;
+
+  /// No description provided for @currentStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Current step'**
+  String get currentStep;
+
+  /// No description provided for @trackingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order tracking'**
+  String get trackingTitle;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {
