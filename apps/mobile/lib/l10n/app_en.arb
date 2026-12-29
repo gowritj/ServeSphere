@@ -37,5 +37,77 @@
         "type": "int"
       }
     }
+  },
+  "checkout": "Checkout",
+  "place": "Place order",
+  "placing": "Placing order…",
+  "editCart": "Edit cart",
+  "save": "Save",
+  "estimated": "Estimated total: {amount}",
+  "orderTotal": "Total: {amount}",
+  "orderNumber": "Order {id}",
+  "placed": "Order received",
+  "checkStatus": "Check status",
+  "pending": "Awaiting confirmation",
+  "confirmed": "Confirmed",
+  "preparing": "Preparing",
+  "ready": "Ready",
+  "completed": "Completed",
+  "cancelled": "Cancelled",
+  "unknown": "Status unknown",
+  "trackingError": "Could not update the status.",
+  "storageError": "Could not save your cart. Try again.",
+  "uncertain": "We could not confirm your order. Retry with the same cart to avoid a duplicate.",
+  "conflict": "This checkout key conflicts with an earlier order. Check with the restaurant before changing your cart.",
+  "invalid": "Review your cart and try again.",
+  "unavailableCart": "An item is unavailable at this branch. Check the menu and remove the unavailable item.",
+  "longNotes": "Shorten your notes. The combined limit is 2,000 characters.",
+  "branchError": "This branch is unavailable. Choose another branch.",
+  "lineError": "Item {index}: {message}",
+  "lineSummary": "{index}. {quantity} × {name}",
+  "pendingAttempt": "This cart has a previous attempt. Editing it starts a new order.",
+  "@estimated": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@orderTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@orderNumber": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@lineError": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "@lineSummary": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "quantity": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

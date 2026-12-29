@@ -1,3 +1,5 @@
+import '../orders/checkout.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -62,7 +64,7 @@ class MenuPage extends ConsumerWidget {
                       context: context,
                       isScrollControlled: true,
                       useSafeArea: true,
-                      builder: (_) => CartSheet(selection),
+                      builder: (_) => CartSheet(selection, offline: offline),
                     ),
                     icon: const Icon(Icons.shopping_bag_outlined),
                     label: Text(s.cart(count)),

@@ -100,12 +100,24 @@ class _DetailState extends ConsumerState<Detail> {
             ),
             FilledButton(
               onPressed: enabled
-                  ? () {
-                      ref.read(cartProvider(widget.selection).notifier).add((
-                        item: item,
-                        quantity: quantity,
-                        notes: notes.trim(),
-                      ));
+                  ? () async {
+                      try {
+                        await ref
+                            .read(cartProvider(widget.selection).notifier)
+                            .add((
+                              item: item,
+                              quantity: quantity,
+                              notes: notes.trim(),
+                            ));
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(s.storageError)),
+                          );
+                        }
+                        return;
+                      }
+                      if (!context.mounted) return;
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context)
                           .showSnackBar(SnackBar(content: Text(s.added)));
@@ -115,52 +127,6 @@ class _DetailState extends ConsumerState<Detail> {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class CartSheet extends ConsumerWidget {
-  const CartSheet(this.selection, {super.key});
-  final Selection selection;
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final s = Strings.of(context)!;
-    final lines = ref.watch(cartProvider(selection));
-    return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsetsDirectional.all(20),
-        children: [
-          Text(s.cartTitle, style: Theme.of(context).textTheme.headlineSmall),
-          if (lines.isEmpty) Text(s.empty),
-          for (final (index, line) in lines.indexed)
-            Card(
-              child: Padding(
-                padding: const EdgeInsetsDirectional.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(line.item.label(s.localeName)),
-                    Text(
-                      '${s.quantity} · ${NumberFormat.decimalPattern(s.localeName).format(line.quantity)}',
-                    ),
-                    if (line.notes.isNotEmpty) Text(line.notes),
-                    TextButton(
-                      onPressed: () => ref
-                          .read(cartProvider(selection).notifier)
-                          .remove(index),
-                      child: Text(s.remove),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(s.close),
-          ),
-        ],
       ),
     );
   }

@@ -279,6 +279,174 @@ abstract class Strings {
   /// In en, this message translates to:
   /// **'All items'**
   String get allItems;
+
+  /// No description provided for @checkout.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkout'**
+  String get checkout;
+
+  /// No description provided for @place.
+  ///
+  /// In en, this message translates to:
+  /// **'Place order'**
+  String get place;
+
+  /// No description provided for @placing.
+  ///
+  /// In en, this message translates to:
+  /// **'Placing order…'**
+  String get placing;
+
+  /// No description provided for @editCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit cart'**
+  String get editCart;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @estimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated total: {amount}'**
+  String estimated(String amount);
+
+  /// No description provided for @orderTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {amount}'**
+  String orderTotal(String amount);
+
+  /// No description provided for @orderNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Order {id}'**
+  String orderNumber(String id);
+
+  /// No description provided for @placed.
+  ///
+  /// In en, this message translates to:
+  /// **'Order received'**
+  String get placed;
+
+  /// No description provided for @checkStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Check status'**
+  String get checkStatus;
+
+  /// No description provided for @pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting confirmation'**
+  String get pending;
+
+  /// No description provided for @confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get confirmed;
+
+  /// No description provided for @preparing.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing'**
+  String get preparing;
+
+  /// No description provided for @ready.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get ready;
+
+  /// No description provided for @completed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get completed;
+
+  /// No description provided for @cancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get cancelled;
+
+  /// No description provided for @unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Status unknown'**
+  String get unknown;
+
+  /// No description provided for @trackingError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update the status.'**
+  String get trackingError;
+
+  /// No description provided for @storageError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your cart. Try again.'**
+  String get storageError;
+
+  /// No description provided for @uncertain.
+  ///
+  /// In en, this message translates to:
+  /// **'We could not confirm your order. Retry with the same cart to avoid a duplicate.'**
+  String get uncertain;
+
+  /// No description provided for @conflict.
+  ///
+  /// In en, this message translates to:
+  /// **'This checkout key conflicts with an earlier order. Check with the restaurant before changing your cart.'**
+  String get conflict;
+
+  /// No description provided for @invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Review your cart and try again.'**
+  String get invalid;
+
+  /// No description provided for @unavailableCart.
+  ///
+  /// In en, this message translates to:
+  /// **'An item is unavailable at this branch. Check the menu and remove the unavailable item.'**
+  String get unavailableCart;
+
+  /// No description provided for @longNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten your notes. The combined limit is 2,000 characters.'**
+  String get longNotes;
+
+  /// No description provided for @branchError.
+  ///
+  /// In en, this message translates to:
+  /// **'This branch is unavailable. Choose another branch.'**
+  String get branchError;
+
+  /// No description provided for @lineError.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {index}: {message}'**
+  String lineError(int index, String message);
+
+  /// No description provided for @lineSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{index}. {quantity} × {name}'**
+  String lineSummary(int index, int quantity, String name);
+
+  /// No description provided for @pendingAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'This cart has a previous attempt. Editing it starts a new order.'**
+  String get pendingAttempt;
 }
 
 class _StringsDelegate extends LocalizationsDelegate<Strings> {

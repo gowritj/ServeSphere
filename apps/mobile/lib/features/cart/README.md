@@ -1,1 +1,1 @@
-Cart lines are held in Riverpod per restaurant and branch. Checkout must use integer fils and replace the attempt key when the cart changes.
+Cart lines and the pending checkout key share one persisted record per API origin, tenant and branch. The displayed estimate uses integer fils. See ADR 0008 for retry semantics.

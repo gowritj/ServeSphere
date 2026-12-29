@@ -37,5 +37,77 @@
         "type": "int"
       }
     }
+  },
+  "checkout": "مراجعة الطلب",
+  "place": "إرسال الطلب",
+  "placing": "جارٍ إرسال الطلب…",
+  "editCart": "تعديل السلة",
+  "save": "حفظ",
+  "estimated": "المجموع التقديري: {amount}",
+  "orderTotal": "المجموع: {amount}",
+  "orderNumber": "الطلب {id}",
+  "placed": "تم استلام الطلب",
+  "checkStatus": "تحديث الحالة",
+  "pending": "بانتظار التأكيد",
+  "confirmed": "تم التأكيد",
+  "preparing": "قيد التحضير",
+  "ready": "جاهز",
+  "completed": "مكتمل",
+  "cancelled": "ملغى",
+  "unknown": "الحالة غير معروفة",
+  "trackingError": "تعذر تحديث حالة الطلب.",
+  "storageError": "تعذر حفظ السلة. حاول مرة أخرى.",
+  "uncertain": "تعذر تأكيد الطلب. أعد المحاولة بنفس السلة لتجنب تكراره.",
+  "conflict": "يتعارض مفتاح الطلب مع طلب سابق. راجع المطعم قبل تغيير السلة.",
+  "invalid": "راجع السلة وحاول مرة أخرى.",
+  "unavailableCart": "أحد الأصناف غير متاح في هذا الفرع. راجع القائمة واحذف الصنف غير المتاح.",
+  "longNotes": "اختصر الملاحظات. الحد الإجمالي ٢٠٠٠ حرف.",
+  "branchError": "هذا الفرع غير متاح. اختر فرعًا آخر.",
+  "lineError": "الصنف {index}: {message}",
+  "lineSummary": "{index}. {quantity} × {name}",
+  "pendingAttempt": "سبق إرسال هذه السلة. تعديلها يبدأ طلبًا جديدًا.",
+  "@estimated": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@orderTotal": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@orderNumber": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "@lineError": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "@lineSummary": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "quantity": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -86,9 +86,8 @@ class GuestInterceptor extends Interceptor {
       return;
     }
     try {
-      final renew =
-          options.extra['enter'] == true && options.extra['guestRetry'] != true;
-      options.headers['Authorization'] = 'Bearer ${await _get(renew: renew)}';
+      // Preserve the customer identity used in the server's idempotency hash.
+      options.headers['Authorization'] = 'Bearer ${await _get()}';
       handler.next(options);
     } catch (error) {
       handler.reject(DioException(requestOptions: options, error: error));

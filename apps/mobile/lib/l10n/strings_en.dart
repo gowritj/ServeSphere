@@ -104,4 +104,104 @@ class StringsEn extends Strings {
 
   @override
   String get allItems => 'All items';
+
+  @override
+  String get checkout => 'Checkout';
+
+  @override
+  String get place => 'Place order';
+
+  @override
+  String get placing => 'Placing order…';
+
+  @override
+  String get editCart => 'Edit cart';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String estimated(String amount) {
+    return 'Estimated total: $amount';
+  }
+
+  @override
+  String orderTotal(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
+  String orderNumber(String id) {
+    return 'Order $id';
+  }
+
+  @override
+  String get placed => 'Order received';
+
+  @override
+  String get checkStatus => 'Check status';
+
+  @override
+  String get pending => 'Awaiting confirmation';
+
+  @override
+  String get confirmed => 'Confirmed';
+
+  @override
+  String get preparing => 'Preparing';
+
+  @override
+  String get ready => 'Ready';
+
+  @override
+  String get completed => 'Completed';
+
+  @override
+  String get cancelled => 'Cancelled';
+
+  @override
+  String get unknown => 'Status unknown';
+
+  @override
+  String get trackingError => 'Could not update the status.';
+
+  @override
+  String get storageError => 'Could not save your cart. Try again.';
+
+  @override
+  String get uncertain =>
+      'We could not confirm your order. Retry with the same cart to avoid a duplicate.';
+
+  @override
+  String get conflict =>
+      'This checkout key conflicts with an earlier order. Check with the restaurant before changing your cart.';
+
+  @override
+  String get invalid => 'Review your cart and try again.';
+
+  @override
+  String get unavailableCart =>
+      'An item is unavailable at this branch. Check the menu and remove the unavailable item.';
+
+  @override
+  String get longNotes =>
+      'Shorten your notes. The combined limit is 2,000 characters.';
+
+  @override
+  String get branchError =>
+      'This branch is unavailable. Choose another branch.';
+
+  @override
+  String lineError(int index, String message) {
+    return 'Item $index: $message';
+  }
+
+  @override
+  String lineSummary(int index, int quantity, String name) {
+    return '$index. $quantity × $name';
+  }
+
+  @override
+  String get pendingAttempt =>
+      'This cart has a previous attempt. Editing it starts a new order.';
 }
